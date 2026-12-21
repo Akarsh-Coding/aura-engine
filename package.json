@@ -1,0 +1,12 @@
+{
+  "name": "aura-engine",
+  "version": "1.0.0",
+  "private": true,
+  "type": "commonjs",
+  "engines": {
+    "node": "26.x"
+  },
+  "dependencies": {
+    "mongoose": "^9.13.6"
+  }
+}
