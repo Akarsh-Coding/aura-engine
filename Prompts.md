@@ -75,3 +75,15 @@ Tool: Claude Code
 - `scripts/explain.js`, `scripts/benchmark.js` and `PERFORMANCE.md` with commands, measured results and templates.
 - Indexed category and price-sort queries examine 50 documents and the SKU lookup 1, against 50,000 without an index. The text search examines 1,334 because it has to sort every match.
 - Local medians: search 104 ms, list 114 ms, analytics 295 ms.
+
+## 2026-12-22: Postman collection
+
+**Prompt**
+
+> Create a Postman collection as exportable JSON with an environment variable baseUrl, covering the search, pagination with filter and sort, an invalid query, analytics, POST (201, price below cost, negative stock, duplicate SKU) and PUT (200, unknown id, "undefined" id). Add tests for status codes and, on the search, response time and at most 5 results. List the expected status and response shape for each.
+
+**Outcome**
+
+- `postman/` with the collection and a local environment (`baseUrl`, `maxResponseMs` = 500).
+- A final request deletes the created product, so the run can be repeated.
+- Run with Newman against a local server: 12 requests, 26 assertions, none failed. The first request after server start took 490 ms.

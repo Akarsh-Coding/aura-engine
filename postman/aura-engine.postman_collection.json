@@ -1,0 +1,588 @@
+{
+  "info": {
+    "name": "Aura Engine",
+    "description": "Run in order: 09 and 12 use the product that 05 creates.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "01 Search laptop, limit 5",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+              "const limit = Number(pm.environment.get('maxResponseMs'));",
+              "pm.test('Response time is under maxResponseMs', () => {",
+              "  pm.expect(pm.response.responseTime).to.be.below(limit);",
+              "});",
+              "pm.test('Returns at most 5 products', () => {",
+              "  pm.expect(pm.response.json().data.length).to.be.at.most(5);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/inventory?search=laptop&limit=5",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "inventory"
+          ],
+          "query": [
+            {
+              "key": "search",
+              "value": "laptop"
+            },
+            {
+              "key": "limit",
+              "value": "5"
+            }
+          ]
+        },
+        "description": "Expected status: 200\n\nResponse: { success: true, data: [product], pagination: { totalRecords, totalPages, currentPage, hasNextPage } }"
+      },
+      "response": []
+    },
+    {
+      "name": "02 Page 2, category filter, price high to low",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+              "pm.test('Is page 2', () => {",
+              "  pm.expect(pm.response.json().pagination.currentPage).to.eql(2);",
+              "});",
+              "pm.test('All electronics, sorted by price descending', () => {",
+              "  const { data } = pm.response.json();",
+              "  data.forEach((p) => pm.expect(p.category).to.eql('electronics'));",
+              "  const prices = data.map((p) => p.price);",
+              "  pm.expect(prices).to.eql([...prices].sort((a, b) => b - a));",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/inventory?search=laptop&category=electronics&sort=-price&page=2&limit=5",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "inventory"
+          ],
+          "query": [
+            {
+              "key": "search",
+              "value": "laptop"
+            },
+            {
+              "key": "category",
+              "value": "electronics"
+            },
+            {
+              "key": "sort",
+              "value": "-price"
+            },
+            {
+              "key": "page",
+              "value": "2"
+            },
+            {
+              "key": "limit",
+              "value": "5"
+            }
+          ]
+        },
+        "description": "Expected status: 200\n\nResponse: { success: true, data: [product], pagination: { totalRecords, totalPages, currentPage, hasNextPage } }"
+      },
+      "response": []
+    },
+    {
+      "name": "03 Invalid query",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 400', () => pm.response.to.have.status(400));",
+              "pm.test('Reports page, limit and sort', () => {",
+              "  pm.expect(pm.response.json().errors.map((e) => e.field)).to.have.members(['page', 'limit', 'sort']);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/inventory?limit=5000&sort=password&page=abc",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "inventory"
+          ],
+          "query": [
+            {
+              "key": "limit",
+              "value": "5000"
+            },
+            {
+              "key": "sort",
+              "value": "password"
+            },
+            {
+              "key": "page",
+              "value": "abc"
+            }
+          ]
+        },
+        "description": "Expected status: 400\n\nResponse: { success: false, message: \"Validation failed\", errors: [{ field, message }] } with one error each for page, limit and sort"
+      },
+      "response": []
+    },
+    {
+      "name": "04 Analytics",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+              "pm.test('Has summary, low stock and category values', () => {",
+              "  const { data } = pm.response.json();",
+              "  pm.expect(data.summary).to.have.all.keys('totalSKUs', 'totalInventoryValue', 'outOfStockCount');",
+              "  pm.expect(data.lowStock.length).to.be.at.most(10);",
+              "  pm.expect(data.valuationByCategory).to.be.an('array').that.is.not.empty;",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/analytics",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "analytics"
+          ]
+        },
+        "description": "Expected status: 200\n\nResponse: { success: true, data: { summary: { totalSKUs, totalInventoryValue, outOfStockCount }, lowStock: [{ productName, sku, stockQuantity, reorderLevel }], valuationByCategory: [{ category, totalValue, percentage }] } }"
+      },
+      "response": []
+    },
+    {
+      "name": "05 Create product",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 201', () => pm.response.to.have.status(201));",
+              "pm.test('Saves the product and its id', () => {",
+              "  const { data } = pm.response.json();",
+              "  pm.expect(data.sku).to.eql(pm.collectionVariables.get('testSku'));",
+              "  pm.collectionVariables.set('productId', data._id);",
+              "});"
+            ]
+          }
+        },
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.set('testSku', 'DEMO-' + Date.now());"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/inventory",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "inventory"
+          ]
+        },
+        "description": "Expected status: 201\n\nResponse: { success: true, data: { _id, productName, sku, category, price, cost, stockQuantity, reorderLevel, lastUpdated, __v } }",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"productName\": \"Demo Barcode Scanner\",\n  \"sku\": \"{{testSku}}\",\n  \"category\": \"electronics\",\n  \"price\": 49.99,\n  \"cost\": 30,\n  \"stockQuantity\": 25,\n  \"reorderLevel\": 10\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "06 Create with price below cost",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 400', () => pm.response.to.have.status(400));",
+              "pm.test('Error on price', () => {",
+              "  pm.expect(pm.response.json().errors).to.deep.include({ field: 'price', message: 'Price ($5) cannot be lower than cost ($10)' });",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/inventory",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "inventory"
+          ]
+        },
+        "description": "Expected status: 400\n\nResponse: { success: false, message: \"Validation failed\", errors: [{ field, message }] }",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"productName\": \"Demo Barcode Scanner\",\n  \"sku\": \"DEMO-NOT-SAVED\",\n  \"category\": \"electronics\",\n  \"price\": 5,\n  \"cost\": 10,\n  \"stockQuantity\": 25,\n  \"reorderLevel\": 10\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "07 Create with negative stock",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 400', () => pm.response.to.have.status(400));",
+              "pm.test('Error on stockQuantity', () => {",
+              "  pm.expect(pm.response.json().errors).to.deep.include({ field: 'stockQuantity', message: 'Stock quantity cannot be negative' });",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/inventory",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "inventory"
+          ]
+        },
+        "description": "Expected status: 400\n\nResponse: { success: false, message: \"Validation failed\", errors: [{ field, message }] }",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"productName\": \"Demo Barcode Scanner\",\n  \"sku\": \"DEMO-NOT-SAVED\",\n  \"category\": \"electronics\",\n  \"price\": 49.99,\n  \"cost\": 30,\n  \"stockQuantity\": -1,\n  \"reorderLevel\": 10\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "08 Create with duplicate SKU",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 409', () => pm.response.to.have.status(409));",
+              "pm.test('Says the SKU exists', () => {",
+              "  pm.expect(pm.response.json().message).to.include('already exists');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/inventory",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "inventory"
+          ]
+        },
+        "description": "Expected status: 409\n\nResponse: { success: false, message: \"A product with SKU \\\"AUR-ELEC-000001\\\" already exists\" }",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"productName\": \"Demo Barcode Scanner\",\n  \"sku\": \"AUR-ELEC-000001\",\n  \"category\": \"electronics\",\n  \"price\": 49.99,\n  \"cost\": 30,\n  \"stockQuantity\": 25,\n  \"reorderLevel\": 10\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "09 Update product",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+              "pm.test('Price was changed', () => {",
+              "  pm.expect(pm.response.json().data.price).to.eql(59.99);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/inventory/{{productId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "inventory",
+            "{{productId}}"
+          ]
+        },
+        "description": "Expected status: 200\n\nResponse: { success: true, data: { _id, productName, sku, category, price, cost, stockQuantity, reorderLevel, lastUpdated, __v } }",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"productName\": \"Demo Barcode Scanner\",\n  \"sku\": \"{{testSku}}\",\n  \"category\": \"electronics\",\n  \"price\": 59.99,\n  \"cost\": 30,\n  \"stockQuantity\": 25,\n  \"reorderLevel\": 10\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "10 Update a product that does not exist",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 404', () => pm.response.to.have.status(404));",
+              "pm.test('Says not found', () => {",
+              "  pm.expect(pm.response.json().message).to.eql('Product not found');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/inventory/000000000000000000000000",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "inventory",
+            "000000000000000000000000"
+          ]
+        },
+        "description": "Expected status: 404\n\nResponse: { success: false, message: \"Product not found\" }",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"productName\": \"Demo Barcode Scanner\",\n  \"sku\": \"DEMO-NOT-SAVED\",\n  \"category\": \"electronics\",\n  \"price\": 49.99,\n  \"cost\": 30,\n  \"stockQuantity\": 25,\n  \"reorderLevel\": 10\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "11 Update with id \"undefined\"",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 400', () => pm.response.to.have.status(400));",
+              "pm.test('Error on id', () => {",
+              "  pm.expect(pm.response.json().errors).to.deep.include({ field: 'id', message: 'Not a valid product id' });",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/inventory/undefined",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "inventory",
+            "undefined"
+          ]
+        },
+        "description": "Expected status: 400\n\nResponse: { success: false, message: \"Validation failed\", errors: [{ field, message }] }",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"productName\": \"Demo Barcode Scanner\",\n  \"sku\": \"DEMO-NOT-SAVED\",\n  \"category\": \"electronics\",\n  \"price\": 49.99,\n  \"cost\": 30,\n  \"stockQuantity\": 25,\n  \"reorderLevel\": 10\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "12 Cleanup: delete the demo product",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+              "pm.test('Deleted the product created in 05', () => {",
+              "  pm.expect(pm.response.json().data._id).to.eql(pm.collectionVariables.get('productId'));",
+              "  pm.collectionVariables.unset('productId');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "DELETE",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/inventory/{{productId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "inventory",
+            "{{productId}}"
+          ]
+        },
+        "description": "Expected status: 200\n\nResponse: { success: true, data: { _id, productName, sku, category, price, cost, stockQuantity, reorderLevel, lastUpdated, __v } }"
+      },
+      "response": []
+    }
+  ],
+  "variable": [
+    {
+      "key": "testSku",
+      "value": ""
+    },
+    {
+      "key": "productId",
+      "value": ""
+    }
+  ]
+}
