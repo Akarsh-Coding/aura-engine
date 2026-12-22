@@ -25,4 +25,16 @@ Tool: Claude Code
 - `scripts/seed.js`, with the vocabulary in `scripts/catalog.js` and the shared connection code in `config/db.js`.
 - The 15% at or below reorderLevel includes the 1% at zero. The other 85% are above reorderLevel.
 - `throwOnValidationError` is set, because `ordered: false` otherwise skips invalid documents without an error.
-- Run on Atlas: 50,000 products verified, and a second run without `--yes` changed nothing. The `--yes` delete path has not been run.
+- Run on Atlas: 50,000 products verified, and a second run without `--yes` changed nothing. The `--yes` delete path was run later and reseeded 50,000 products.
+
+## 2026-12-22: GET /api/inventory
+
+**Prompt**
+
+> Build GET /api/inventory accepting page, limit, search, category and sort. Validate the query with Zod (page ≥ 1, limit 1-100 default 50, search trimmed max 100, category string, sort from a whitelist of productName, price, stockQuantity, category, lastUpdated with optional -) and reject anything else with a 400, including NoSQL operator injection. Search with the text index, quoting each term so all words are required. Lowercase category. Always add _id as a secondary sort key. Run find (lean, skip, limit) and countDocuments in parallel. Respond with success, data and pagination. A page beyond the last returns empty data. Keep the controller thin and put filter building in a utility.
+
+**Outcome**
+
+- Route, controller, validator, middleware and `utils/buildInventoryQuery.js`.
+- Problem found with `explain()`: adding `_id` to the sort made every non-search sort run in memory (50,000 documents examined). Ending each sort index in `_id` brought this to 50 documents examined for 50 returned.
+- Known limit of quoted terms: `laptops` returns nothing, while `headphone` finds Headphones.

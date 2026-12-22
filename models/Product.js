@@ -69,27 +69,22 @@ const productSchema = new mongoose.Schema({
 // SKU lookups, and rejects a second product with the same SKU (error E11000).
 productSchema.index({ sku: 1 }, { unique: true });
 
-// Category dropdown filter and grouping by category. The compound indexes below
-// also start with category and could serve these; kept because the brief asks
-// for an index on category.
-productSchema.index({ category: 1 });
-
 // Omnisearch with { $text: { $search: term } }. Matches whole words and their
 // stems ("headphone" finds "Headphones"), not partial words ("head" does not).
 // MongoDB allows only one text index per collection.
 productSchema.index({ productName: 'text' });
 
-// Filter by category, then sort or range-filter by price (either direction).
-productSchema.index({ category: 1, price: 1 });
+// Category dropdown filter, grouping by category and sort by category.
+productSchema.index({ category: 1, _id: 1 });
 
-// Filter by category, then sort or range-filter by stock level.
-productSchema.index({ category: 1, stockQuantity: 1 });
-
-// Price range filter and price sort across all categories.
-productSchema.index({ price: 1 });
-
-// Stock slider (e.g. under 20), out-of-stock count and the "Restock Priority"
-// lowest-stock list across all categories.
-productSchema.index({ stockQuantity: 1 });
+// The list API always sorts by { field, _id }, so each sort index ends in _id.
+// Without it MongoDB sorts in memory. One index serves both directions.
+for (const field of ['productName', 'price', 'stockQuantity', 'lastUpdated']) {
+  // Sort across all categories. price and stockQuantity also serve range
+  // filters, the out-of-stock count and the "Restock Priority" list.
+  productSchema.index({ [field]: 1, _id: 1 });
+  // The same sort after filtering by one category.
+  productSchema.index({ category: 1, [field]: 1, _id: 1 });
+}
 
 module.exports = mongoose.model('Product', productSchema);
