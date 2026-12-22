@@ -8,5 +8,8 @@
   },
   "dependencies": {
     "mongoose": "^9.13.6"
+  },
+  "devDependencies": {
+    "@faker-js/faker": "^10.6.0"
   }
 }

@@ -12,4 +12,17 @@ Tool: Claude Code
 
 - `models/Product.js` with the fields and seven indexes. `{ category: 1, stockQuantity: 1 }` was added as the second compound index.
 - Checked offline: index declarations, field validation, and lowercasing of query filters.
-- Not yet checked: index creation and query plans on a running MongoDB.
+- Index creation confirmed later on MongoDB Atlas. Query plans not yet checked.
+
+## 2026-12-21: 50,000-product seeder
+
+**Prompt**
+
+> Write scripts/seed.js, a standalone script that connects using MONGO_URI and generates exactly 50,000 realistic products with @faker-js/faker: about 10 retail categories; names built from category-specific vocabulary, with plenty of laptops and wireless headphones; unique deterministic SKUs like AUR-ELEC-000123; cost between 40% and 85% of price; about 1% of stock at zero and about 15% at or below reorderLevel (10-100), the rest spread across 0-1000; lastUpdated across the last 90 days; insertMany in batches of 1,000 with ordered: false; print progress, total time and the index list after Product.syncIndexes(); print the database host and require --yes before deleting existing products; verify the count is exactly 50,000.
+
+**Outcome**
+
+- `scripts/seed.js`, with the vocabulary in `scripts/catalog.js` and the shared connection code in `config/db.js`.
+- The 15% at or below reorderLevel includes the 1% at zero. The other 85% are above reorderLevel.
+- `throwOnValidationError` is set, because `ordered: false` otherwise skips invalid documents without an error.
+- Run on Atlas: 50,000 products verified, and a second run without `--yes` changed nothing. The `--yes` delete path has not been run.
