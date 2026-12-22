@@ -63,3 +63,15 @@ Tool: Claude Code
 - The price rule has a `when` condition, so it is reported even if another field is also invalid.
 - Mongoose 9 deprecates `{ new: true }`, so `returnDocument: 'after'` is used instead.
 - Success and error cases tested on Atlas with a temporary product, removed afterwards (50,000 before and after).
+
+## 2026-12-22: Performance proof
+
+**Prompt**
+
+> Help me prove the performance requirements: explain("executionStats") commands for the three main queries and what to look for; how to drop an index temporarily to compare timings; check for performance traps (deep skips, regex search, extra fields); and a table template for response times, five warm runs each.
+
+**Outcome**
+
+- `scripts/explain.js`, `scripts/benchmark.js` and `PERFORMANCE.md` with commands, measured results and templates.
+- Indexed category and price-sort queries examine 50 documents and the SKU lookup 1, against 50,000 without an index. The text search examines 1,334 because it has to sort every match.
+- Local medians: search 104 ms, list 114 ms, analytics 295 ms.
