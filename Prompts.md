@@ -38,3 +38,15 @@ Tool: Claude Code
 - Route, controller, validator, middleware and `utils/buildInventoryQuery.js`.
 - Problem found with `explain()`: adding `_id` to the sort made every non-search sort run in memory (50,000 documents examined). Ending each sort index in `_id` brought this to 50 documents examined for 50 returned.
 - Known limit of quoted terms: `laptops` returns nothing, while `headphone` finds Headphones.
+
+## 2026-12-22: GET /api/analytics
+
+**Prompt**
+
+> Build GET /api/analytics using a MongoDB aggregation pipeline only, with no JavaScript loops over records. Use $facet to return: a summary (totalSKUs, totalInventoryValue rounded to 2 decimals, outOfStockCount); the 10 lowest-stock products, with a tiebreaker on the biggest shortfall against reorderLevel; and value by category with each category's percentage, sorted descending. Explain the pipeline in comments. Measure the response time across 5 runs. If it is slow, show three parallel aggregations backed by an index on stockQuantity and compare.
+
+**Outcome**
+
+- `utils/analyticsPipeline.js`, with a controller and route.
+- Five runs on Atlas from a local server: 360, 343, 375, 307, 298 ms. MongoDB execution time: 208 ms. Under the 500 ms target, so the parallel version was not built.
+- Totals, low-stock order and category values matched an independent calculation over all 50,000 documents. The rounded percentages add up to 100.01.
