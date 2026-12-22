@@ -50,3 +50,16 @@ Tool: Claude Code
 - `utils/analyticsPipeline.js`, with a controller and route.
 - Five runs on Atlas from a local server: 360, 343, 375, 307, 298 ms. MongoDB execution time: 208 ms. Under the 500 ms target, so the parallel version was not built.
 - Totals, low-stock order and category values matched an independent calculation over all 50,000 documents. The rounded percentages add up to 100.01.
+
+## 2026-12-22: POST, PUT, GET by id and DELETE
+
+**Prompt**
+
+> Add POST /api/inventory and PUT /api/inventory/:id with Zod middleware returning 400 with { success, message: "Validation failed", errors: [{ field, message }] }. Require productName (1-200), sku (3-50), category, price and cost (finite, ≥ 0, no numeric strings), stockQuantity and reorderLevel (integers ≥ 0), rejecting unknown fields. Price cannot be lower than cost and stockQuantity cannot be negative, each with its own message. PUT replaces all editable fields, validates :id, returns 404 if missing, uses runValidators and sets lastUpdated on the server. Duplicate SKU returns 409 and POST returns 201. Add GET and DELETE by id with the same 400 and 404 handling.
+
+**Outcome**
+
+- `validators/product.js`, `middleware/validateId.js` and four controller functions.
+- The price rule has a `when` condition, so it is reported even if another field is also invalid.
+- Mongoose 9 deprecates `{ new: true }`, so `returnDocument: 'after'` is used instead.
+- Success and error cases tested on Atlas with a temporary product, removed afterwards (50,000 before and after).
